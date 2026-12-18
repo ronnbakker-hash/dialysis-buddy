@@ -106,6 +106,7 @@ function onOpen() {
     .createMenu('Dialysis Buddy')
     .addItem('Set up sheets', 'setUpSheet')
     .addItem('Show connect code', 'showConnectCode')
+    .addItem('Change web app address', 'changeWebAppUrl')
     .addSeparator()
     .addItem('Make a new access key (disconnects phones)', 'makeNewAccessKey')
     .addToUi();
@@ -186,20 +187,45 @@ function makeNewAccessKey() {
 }
 
 /**
+ * The web app's address, pasted once by Ron from Deploy > Manage deployments.
+ * Why not ScriptApp.getService().getUrl()? With the newer deployments it can
+ * return an address that doesn't match the real one (it gives "not found").
+ */
+function getWebAppUrl_(askAgain) {
+  const props = PropertiesService.getScriptProperties();
+  let url = askAgain ? '' : props.getProperty('WEB_APP_URL');
+  if (url) return url;
+  const ui = SpreadsheetApp.getUi();
+  const answer = ui.prompt('Web app address',
+    'In the Apps Script editor: Deploy > Manage deployments. Copy the "Web app" URL (it ends in /exec) and paste it here.',
+    ui.ButtonSet.OK_CANCEL);
+  if (answer.getSelectedButton() !== ui.Button.OK) return '';
+  url = answer.getResponseText().trim();
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) {
+    ui.alert('That doesn\'t look right', 'The address should start with https://script.google.com/ and end with /exec.', ui.ButtonSet.OK);
+    return '';
+  }
+  props.setProperty('WEB_APP_URL', url);
+  return url;
+}
+
+function changeWebAppUrl() {
+  if (getWebAppUrl_(true)) showConnectCode();
+}
+
+/**
  * Shows the text to put in the "connect" QR code (or to paste into the app).
  * Format: DBC1|<web app URL>|<access key>
  */
 function showConnectCode() {
-  const url = ScriptApp.getService().getUrl();
+  const url = getWebAppUrl_(false);
   const ui = SpreadsheetApp.getUi();
-  if (!url) {
-    ui.alert('Not deployed yet', 'First deploy the script: Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).', ui.ButtonSet.OK);
-    return;
-  }
+  if (!url) return;
   const code = 'DBC1|' + url + '|' + getAccessKey_();
   const html = HtmlService.createHtmlOutput(
     '<div style="font-family:sans-serif;font-size:14px">' +
     '<p>Put this text in a QR code (e.g. in Zebra Designer), or copy it into the app: Settings &gt; Connection.</p>' +
+    '<p style="color:#555">Web app address: ' + url + '<br>Wrong? Use Dialysis Buddy &gt; Change web app address.</p>' +
     '<textarea readonly style="width:100%;height:120px;font-size:13px" onclick="this.select()">' + code + '</textarea>' +
     '<p style="color:#a33">Keep it private: anyone with this code can read and change the stock counts.</p></div>'
   ).setWidth(460).setHeight(260);

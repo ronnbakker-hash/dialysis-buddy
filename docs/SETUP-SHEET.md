@@ -8,11 +8,13 @@ the patient's own account later.
 
 1. Go to https://sheets.new to make a new, empty Google Sheet. Name it, e.g. "Dialysis Buddy stock".
 2. In the Sheet: **Extensions → Apps Script**. A code editor opens.
-3. Delete the few lines already in `Code.gs`. Paste in the whole of
-   [`apps-script/Code.gs`](../apps-script/Code.gs) from this repo, then press **Save** (the disk icon).
-4. Set the time zone: click the **gear icon (Project Settings)**, tick
-   **Show "appsscript.json" manifest file in editor**, open `appsscript.json` and replace it with
-   [`apps-script/appsscript.json`](../apps-script/appsscript.json). Save.
+3. Delete the few lines already in `Code.gs`. Open [`apps-script/Code.gs`](../apps-script/Code.gs)
+   from this repo (in VS Code, or on GitHub with the **Copy raw file** button), select all of it
+   (Ctrl+A), copy, and paste it into the editor. Paste the file's contents, not its name.
+   Press **Save** (the disk icon).
+4. Check the time zone: **gear icon (Project Settings) → Time zone** should be New Zealand
+   (Auckland). Leave **Script Properties** empty: the setup makes the access key itself.
+   (`apps-script/appsscript.json` is only needed if you use `clasp`; you can skip it here.)
 
 ## 2. Run the setup once
 
@@ -45,7 +47,12 @@ the patient's own account later.
 ## 5. Connect the phone
 
 1. Reload the Sheet. A **Dialysis Buddy** menu appears at the top.
-2. **Dialysis Buddy → Show connect code.** It shows a line of text starting `DBC1|`.
+2. **Dialysis Buddy → Show connect code.** The first time, it asks for the web app address:
+   in the Apps Script editor, **Deploy → Manage deployments**, copy the **Web app** URL
+   (ends in `/exec`) and paste it in. It then shows a line of text starting `DBC1|`.
+   Check it works: open the Web app URL in a browser. It should say
+   "Dialysis Buddy is running". If it asks you to sign in or says "not found", check the
+   deployment's **Who has access** is **Anyone**.
 3. Put that text in a QR code with **Zebra Designer** (a QR barcode object, data = the whole
    line) and print it, or show it on your PC screen.
    Don't use a QR code website: the text contains the key.
