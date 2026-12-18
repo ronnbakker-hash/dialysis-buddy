@@ -140,8 +140,9 @@ function setUpSheet() {
       });
     }
     // Text columns that look like numbers (material numbers, slot codes)
-    // stay as typed, so "7502765000" doesn't turn into 7.5E+09.
-    ['MaterialNo', 'SlotID', 'CountID', 'ClientID', 'SendID'].forEach((h) => {
+    // stay as typed, so "7502765000" doesn't turn into 7.5E+09
+    // and a phone number keeps its leading 0.
+    ['MaterialNo', 'SlotID', 'CountID', 'ClientID', 'SendID', 'Value'].forEach((h) => {
       const col = headers.indexOf(h);
       if (col >= 0) sheet.getRange(2, col + 1, sheet.getMaxRows() - 1, 1).setNumberFormat('@');
     });

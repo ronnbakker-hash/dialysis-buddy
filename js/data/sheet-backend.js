@@ -66,6 +66,19 @@ export async function call(action, fields = {}, conn = getConnection()) {
   return data;
 }
 
+/**
+ * Settings come from a Sheet, which turns anything that looks like a number
+ * into one (a phone number 021 555 becomes 21555). Treat them all as text,
+ * except the low-stock threshold, which really is a number.
+ */
+function cleanSettings(settings = {}) {
+  const out = {};
+  for (const [k, v] of Object.entries(settings)) {
+    out[k] = k === 'lowWeeksThreshold' ? Number(v) || 2 : (v === null || v === undefined ? '' : String(v));
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------------
 // The Sheet's tables, kept in memory and in IndexedDB
 // ---------------------------------------------------------------------
@@ -80,7 +93,7 @@ async function loadRaw({ force = false } = {}) {
     const data = await call('getState');
     raw = {
       items: data.items, locations: data.locations, slots: data.slots,
-      counts: data.counts, sends: data.sends, settings: data.settings,
+      counts: data.counts, sends: data.sends, settings: cleanSettings(data.settings),
     };
     rawAt = Date.now();
     offline = false;
@@ -282,8 +295,9 @@ export async function reorderSlots({ slotIds }) {
 
 export async function saveSettings(settings) {
   const r = await call('saveSettings', { settings });
-  if (raw) raw.settings = r.settings;
-  return r.settings;
+  const saved = cleanSettings(r.settings);
+  if (raw) raw.settings = saved;
+  return saved;
 }
 
 /** Check a connect code works before saving it. */

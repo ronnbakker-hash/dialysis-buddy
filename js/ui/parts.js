@@ -40,7 +40,7 @@ export function statusText(s) {
 export function helpLine(settings) {
   const name = settings.helperName || 'your helper';
   if (settings.helperPhone) {
-    return html`<p class="help-line"><a href="tel:${settings.helperPhone.replace(/\s+/g, '')}">Need help? Call ${name}</a></p>`;
+    return html`<p class="help-line"><a href="tel:${String(settings.helperPhone).replace(/\s+/g, '')}">Need help? Call ${name}</a></p>`;
   }
   return html`<p class="help-line">Need help? Call ${name}</p>`;
 }
