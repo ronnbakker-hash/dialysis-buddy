@@ -1,0 +1,22 @@
+MaterialNo,Description,Section,UnitsPerBox,ScriptQty,ScriptPeriod,StockItem,DraftKitQtyPerSession,Notes
+F00005652,FX CorDiax 80 Dialyser,Main,24,4,Weekly,Yes,1,
+7502765000,Fistula Needle 15G 40cm Tubing,Main,50,8,Weekly,Yes,2,
+AU850082,Fistula Pack 82,Main,24,4,Weekly,Yes,1,
+F00007120,Bloodlines,Main,20,4,Weekly,Yes,1,
+5060801,Bi Bag 900g (5008) for 4008S instrument,Main,12,4,Weekly,Yes,1,
+AP00277,Smartbag 211.25,Main,2,4,Weekly,Yes,1,Check units per box
+AP0005157,5 LTR Citrosteril,Main,1,2,Monthly,Yes,,
+7502790008,Saline 1L Bags,Main,12,8,Weekly,Yes,2,
+F00005662,Diasafe Plus Filter,Main,1,1,Every 3 months,Yes,,
+F00007580,Transducer protector (Monitor Filter),ZDO Process,10,5,Monthly,Yes,,Check
+VAR172,Sharps Bin 7.6L BD303506,ZDO Process,1,1,Monthly,Yes,,
+BAN288,Transpore tape 25mm,ZDO Process,12,1 box,Monthly,Yes,,Script is 1 box
+NZ205,USL Exam Glove Latex Powder Free LARGE (L),ZDO Process,100,1,Monthly,Yes,,Check script qty
+CLN001,Bleach 2L Container,ZDO Process,1,1,Monthly,Yes,,
+NZ123,Betadine,ZDO Process,1,,Monthly,Yes,,Script qty blank on form
+BAG018,White Plastic Bag 530mm x 990mm,ZDO Process,50,50,Monthly,Yes,,
+NZ092,5 Micron 10in Particle Filter,ZDO Process,1,2,Monthly,Yes,,
+NZ095,Carbon Filter (order 2 for every 1 x NZ092),ZDO Process,1,4,Monthly,Yes,,
+7502691011,SERIM HiSense Ultra 0.1 Chlor. 5167IN 50/Bottle,ZDO Process,1,1,Every 6 months,Yes,,
+7590000001,Delivery Freight Charge ($40 per delivery),ZDO Process,,1,Monthly,No,,Not stock - order line only
+M305191,5LTR Citrosteril lid opener (initial delivery only),ZDO Process,,,ZFOC,No,,Not stock - free of charge

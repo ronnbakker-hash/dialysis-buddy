@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scan cubby label</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#15191C}
+a{color:#ECEFF1;text-decoration:none}a:hover{color:#ffffff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0B0E10; color: #ECEFF1; font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 20px 16px 12px; display: flex; align-items: center; gap: 12px">
+    <a href="StockList.dc.html" aria-label="Close scanner" style="width: 48px; height: 48px; border-radius: 12px; background: #1F252A; display: flex; align-items: center; justify-content: center">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ECEFF1" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+    </a>
+    <h1 style="margin: 0; font-size: 24px">Scan a label</h1>
+  </div>
+
+  <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 0 24px">
+    <div style="font-size: 20px; text-align: center; line-height: 1.4">Point the camera at the<br>label on the cubby</div>
+    <div style="position: relative; width: 260px; height: 260px; border-radius: 24px; background: #1A2024">
+      <div style="position: absolute; left: 0; top: 0; width: 56px; height: 56px; border-left: 6px solid #4FB3BF; border-top: 6px solid #4FB3BF; border-top-left-radius: 24px"></div>
+      <div style="position: absolute; right: 0; top: 0; width: 56px; height: 56px; border-right: 6px solid #4FB3BF; border-top: 6px solid #4FB3BF; border-top-right-radius: 24px"></div>
+      <div style="position: absolute; left: 0; bottom: 0; width: 56px; height: 56px; border-left: 6px solid #4FB3BF; border-bottom: 6px solid #4FB3BF; border-bottom-left-radius: 24px"></div>
+      <div style="position: absolute; right: 0; bottom: 0; width: 56px; height: 56px; border-right: 6px solid #4FB3BF; border-bottom: 6px solid #4FB3BF; border-bottom-right-radius: 24px"></div>
+      <div style="position: absolute; left: 70px; top: 50px; width: 120px; height: 120px; background: #ECEFF1; border-radius: 6px; display: flex; align-items: center; justify-content: center">
+        <svg width="100" height="100" viewBox="0 0 10 10" aria-hidden="true" shape-rendering="crispEdges"><path fill="#15191C" d="M0 0h3v3H0zM7 0h3v3H7zM0 7h3v3H0zM4 0h1v2H4zM5 2h1v1H5zM4 4h2v1H4zM7 4h1v2H7zM9 4h1v1H9zM3 5h1v1H3zM5 6h2v1H5zM8 7h2v1H8zM4 8h1v2H4zM6 8h1v1H6zM7 9h3v1H7z"></path><path fill="#ECEFF1" d="M1 1h1v1H1zM8 1h1v1H8zM1 8h1v1H1z"></path></svg>
+      </div>
+      <div style="position: absolute; left: 0; right: 0; bottom: 30px; text-align: center; font-size: 17px; font-weight: 700; color: #ECEFF1">B-01 · FX CorDiax 80</div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; background: #173B33; color: #B9EBD2; border-radius: 12px; padding: 12px 16px; font-size: 17px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7FD1A8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+      Found it. Beep and buzz, then opens.
+    </div>
+  </div>
+
+  <div style="padding: 16px 16px 24px; display: flex; gap: 12px">
+    <button style="flex: 1; height: 64px; border-radius: 16px; border: 2px solid #3A444C; background: #1F252A; color: #ECEFF1; font-family: inherit; font-size: 19px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F2D27A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2H6l2 6v12a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V8z"></path><path d="M12 12v3"></path></svg>
+      Torch
+    </button>
+    <a href="CountEntry.dc.html" style="flex: 1; height: 64px; border-radius: 16px; background: #4FB3BF; color: #0C1B1E; font-size: 19px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-sizing: border-box">Count it</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

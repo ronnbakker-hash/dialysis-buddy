@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Count entry</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#15191C}
+a{color:#ECEFF1;text-decoration:none}a:hover{color:#ffffff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #15191C; color: #ECEFF1; font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; padding: 20px 16px 24px; display: flex; flex-direction: column; gap: 18px; overflow: hidden">
+  <div style="display: flex; align-items: center; gap: 12px">
+    <a href="StockList.dc.html" aria-label="Back to stock list" style="width: 48px; height: 48px; border-radius: 12px; background: #1F252A; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ECEFF1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+    </a>
+    <span style="font-size: 16px; color: #A9B4BC">Bedroom · B-01 · 24 per box</span>
+  </div>
+
+  <h1 style="margin: 0; font-size: 28px; line-height: 1.2">FX CorDiax 80 Dialyser</h1>
+
+  <div style="background: #1F252A; border-radius: 14px; padding: 12px 16px; font-size: 17px; color: #C4CCD2">Last count: 1 box + 15 = <b style="color: #ECEFF1">39</b> · 9 Dec</div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <label style="font-size: 18px; font-weight: 700">Full boxes</label>
+    <div style="display: flex; align-items: center; gap: 12px">
+      <button onClick="{{ boxDown }}" aria-label="One less box" style="width: 72px; height: 72px; border-radius: 16px; border: 2px solid #3A444C; background: #1F252A; color: #ECEFF1; font-family: inherit; font-size: 36px; cursor: pointer">−</button>
+      <div style="flex: 1; height: 72px; border-radius: 16px; background: #283037; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 700">{{ boxes }}</div>
+      <button onClick="{{ boxUp }}" aria-label="One more box" style="width: 72px; height: 72px; border-radius: 16px; border: 2px solid #3A444C; background: #1F252A; color: #ECEFF1; font-family: inherit; font-size: 36px; cursor: pointer">+</button>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <label style="font-size: 18px; font-weight: 700">Loose (single dialysers)</label>
+    <div style="display: flex; align-items: center; gap: 12px">
+      <button onClick="{{ looseDown }}" aria-label="One less loose" style="width: 72px; height: 72px; border-radius: 16px; border: 2px solid #3A444C; background: #1F252A; color: #ECEFF1; font-family: inherit; font-size: 36px; cursor: pointer">−</button>
+      <div style="flex: 1; height: 72px; border-radius: 16px; background: #283037; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 700">{{ loose }}</div>
+      <button onClick="{{ looseUp }}" aria-label="One more loose" style="width: 72px; height: 72px; border-radius: 16px; border: 2px solid #3A444C; background: #1F252A; color: #ECEFF1; font-family: inherit; font-size: 36px; cursor: pointer">+</button>
+    </div>
+    <span style="font-size: 15px; color: #A9B4BC">Tap the number to type it instead</span>
+  </div>
+
+  <div style="border-top: 1px solid #283037; padding-top: 14px; display: flex; align-items: baseline; justify-content: space-between">
+    <span style="font-size: 18px; color: #C4CCD2">Total</span>
+    <span style="font-size: 32px; font-weight: 700">{{ total }}</span>
+  </div>
+  <div style="font-size: 17px; color: {{ weeksColor }}">{{ weeksText }}</div>
+
+  <div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px">
+    <a href="StockList.dc.html" style="height: 64px; border-radius: 16px; background: #4FB3BF; color: #0C1B1E; font-size: 21px; font-weight: 700; display: flex; align-items: center; justify-content: center">Save and scan next</a>
+    <a href="StockList.dc.html" style="height: 52px; border-radius: 16px; border: 2px solid #3A444C; color: #ECEFF1; font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-sizing: border-box">Save and back to list</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { boxes: 1, loose: 7 }; }
+  renderVals() {
+    const per = 24, perWeek = 4;
+    const { boxes, loose } = this.state;
+    const total = boxes * per + loose;
+    const weeks = total / perWeek;
+    const low = weeks < 2;
+    const set = (k, d) => () => this.setState({ [k]: Math.max(0, this.state[k] + d) });
+    return {
+      boxes, loose, total,
+      weeksText: (low ? '▲ Low: ' : '') + 'about ' + (weeks < 1 ? 'less than 1 week' : Math.floor(weeks) + (Math.floor(weeks) === 1 ? ' week' : ' weeks')) + ' left at 4 a week',
+      weeksColor: low ? '#F2B45C' : '#A9B4BC',
+      boxDown: set('boxes', -1), boxUp: set('boxes', 1),
+      looseDown: set('loose', -1), looseUp: set('loose', 1)
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stock list</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#15191C}
+a{color:#ECEFF1;text-decoration:none}a:hover{color:#ffffff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #15191C; color: #ECEFF1; font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 20px 16px 12px; display: flex; flex-direction: column; gap: 12px; background: #15191C">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+      <a href="Main.dc.html" aria-label="Back to home" style="width: 48px; height: 48px; border-radius: 12px; background: #1F252A; display: flex; align-items: center; justify-content: center">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ECEFF1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+      </a>
+      <h1 style="margin: 0; font-size: 24px; flex: 1">Stock</h1>
+      <a href="SendConfirm.dc.html" style="height: 48px; padding: 0 16px; border-radius: 12px; background: #283037; border: 2px solid #4FB3BF; color: #A6DEE5; display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; box-sizing: border-box">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A6DEE5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"></path><path d="M22 2l-7 20-4-9-9-4 20-7z"></path></svg>
+        Send
+      </a>
+    </div>
+    <div style="font-size: 16px; color: #A9B4BC">12 of 19 counted since last report (9 Dec)</div>
+    <div role="tablist" aria-label="Location" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #1F252A; border-radius: 14px; padding: 4px">
+      <sc-for list="{{ tabs }}" as="tab" hint-placeholder-count="3">
+        <button role="tab" onClick="{{ tab.pick }}" style="height: 44px; border: none; border-radius: 10px; font-family: inherit; font-size: 17px; font-weight: 700; cursor: pointer; background: {{ tab.bg }}; color: {{ tab.fg }}">{{ tab.label }}</button>
+      </sc-for>
+    </div>
+    <button onClick="{{ toggleTodo }}" style="align-self: flex-start; height: 44px; padding: 0 16px; border-radius: 999px; font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; border: 2px solid {{ todoBorder }}; background: {{ todoBg }}; color: {{ todoFg }}">{{ todoLabel }}</button>
+  </div>
+
+  <div style="flex: 1; overflow: hidden; padding: 0 16px; display: flex; flex-direction: column; gap: 10px">
+    <sc-for list="{{ sections }}" as="sec" hint-placeholder-count="1">
+      <div style="display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px">
+        <div style="font-size: 15px; font-weight: 700; color: #A9B4BC; letter-spacing: 0.04em; padding-top: 6px">{{ sec.title }}</div>
+        <sc-for list="{{ sec.rows }}" as="row" hint-placeholder-count="6">
+          <a href="CountEntry.dc.html" style="background: #1F252A; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; min-height: 76px; box-sizing: border-box">
+            <span style="font-size: 14px; font-weight: 700; color: #A9B4BC; background: #283037; border-radius: 8px; padding: 6px 8px; flex-shrink: 0">{{ row.code }}</span>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+              <span style="font-size: 18px; font-weight: 700; line-height: 1.25">{{ row.name }}</span>
+              <span style="font-size: 15px; color: {{ row.statusColor }}">{{ row.status }}</span>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0"><span style="font-size: 22px; font-weight: 700">{{ row.total }}</span><span style="font-size: 14px; color: #A9B4BC">{{ row.split }}</span></div>
+          </a>
+        </sc-for>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="padding: 14px 16px 22px; background: #15191C; border-top: 1px solid #283037">
+    <a href="Scan.dc.html" style="height: 64px; border-radius: 16px; background: #4FB3BF; color: #0C1B1E; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 22px; font-weight: 700">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0C1B1E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M7 12h10"></path></svg>
+      Scan a label
+    </a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { loc: 'all', todo: false }; }
+  renderVals() {
+    const ok = '#7FD1A8', low = '#F2B45C', todo = '#C4CCD2';
+    const C = (d) => ({ status: '✓ Counted ' + d, statusColor: ok, done: true });
+    const N = (d) => ({ status: '○ Not counted · ' + d, statusColor: todo, done: false });
+    const L = (w) => ({ status: '▲ Low · about ' + w, statusColor: low, done: true });
+    const bedroom = [
+      { code: 'B-01', name: 'FX CorDiax 80 Dialyser', total: '39', split: '1 box + 15', ...C('17 Dec') },
+      { code: 'B-02', name: 'Fistula Needle 15G', total: '9', split: '9 loose', ...L('1 week') },
+      { code: 'B-03', name: 'Fistula Pack 82', total: '17', split: '17 loose', ...N('3 Dec') },
+      { code: 'B-04', name: 'Bloodlines', total: '16', split: '16 loose', ...C('17 Dec') },
+      { code: 'B-05', name: 'Smartbag 211.25', total: '3', split: '1 box + 1', ...L('1 week') },
+      { code: 'B-06', name: 'Transducer protector', total: '9', split: '9 loose', ...N('3 Dec') },
+      { code: 'B-07', name: 'Transpore tape 25mm', total: '9', split: '9 rolls', ...N('3 Dec') },
+      { code: 'B-08', name: 'Exam gloves (L)', total: '80', split: '80 loose', ...C('17 Dec') }
+    ];
+    const shed = [
+      { code: 'S-01', name: 'Saline 1L Bags', total: '40', split: '3 boxes + 4', ...C('16 Dec') },
+      { code: 'S-02', name: 'Bi Bag 900g', total: '30', split: '2 boxes + 6', ...C('16 Dec') },
+      { code: 'S-03', name: '5 LTR Citrosteril', total: '7', split: '7 loose', ...N('3 Dec') },
+      { code: 'S-04', name: 'Diasafe Plus Filter', total: '1', split: '1 loose', ...C('16 Dec') },
+      { code: 'S-05', name: 'Sharps Bin 7.6L', total: '12', split: '12 loose', ...N('3 Dec') },
+      { code: 'S-06', name: 'Bleach 2L', total: '1', split: '1 loose', ...C('16 Dec') },
+      { code: 'S-07', name: 'Betadine', total: '2', split: '2 loose', ...C('16 Dec') },
+      { code: 'S-08', name: 'White plastic bags', total: '40', split: '40 loose', ...N('3 Dec') },
+      { code: 'S-09', name: '5 Micron particle filter', total: '4', split: '4 loose', ...C('16 Dec') },
+      { code: 'S-10', name: 'Carbon filter', total: '1', split: '1 loose', ...N('3 Dec') },
+      { code: 'S-11', name: 'SERIM HiSense test strips', total: '1', split: '1 bottle', ...C('16 Dec') }
+    ];
+    const loc = this.state.loc, onlyTodo = this.state.todo;
+    const keep = (rs) => (onlyTodo ? rs.filter((r) => !r.done) : rs);
+    const sections = [];
+    if (loc !== 'shed') sections.push({ title: 'BEDROOM', rows: keep(bedroom) });
+    if (loc !== 'bedroom') sections.push({ title: 'SHED', rows: keep(shed) });
+    const tabs = [['all', 'All'], ['bedroom', 'Bedroom'], ['shed', 'Shed']].map(([id, label]) => ({
+      label,
+      bg: loc === id ? '#4FB3BF' : '#1F252A',
+      fg: loc === id ? '#0C1B1E' : '#ECEFF1',
+      pick: () => this.setState({ loc: id })
+    }));
+    const notCounted = bedroom.concat(shed).filter((r) => !r.done).length;
+    return {
+      tabs,
+      sections: sections.filter((x) => x.rows.length),
+      todoLabel: onlyTodo ? '✓ Showing not counted only' : 'Show not counted only (' + notCounted + ')',
+      todoBorder: onlyTodo ? '#4FB3BF' : '#3A444C',
+      todoBg: onlyTodo ? '#173B40' : '#1F252A',
+      todoFg: onlyTodo ? '#A6DEE5' : '#ECEFF1',
+      toggleTodo: () => this.setState({ todo: !this.state.todo })
+    };
+  }
+}
+</script>
+</body>
+</html>

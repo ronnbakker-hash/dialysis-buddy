@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home with hidden tiles</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#15191C}
+a{color:#7CCBD5;text-decoration:none}a:hover{color:#A6DEE5}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #15191C; color: #ECEFF1; font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; padding: 28px 20px 24px; display: flex; flex-direction: column; gap: 20px; overflow: hidden">
+  <div style="display: flex; align-items: center; justify-content: space-between">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <div style="width: 40px; height: 40px; border-radius: 12px; background: #4FB3BF; display: flex; align-items: center; justify-content: center">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0C1B1E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-6 9 6v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M9 14h6M12 11v6"></path></svg>
+      </div>
+      <span style="font-size: 20px; font-weight: 700">Dialysis Buddy</span>
+    </div>
+    <a href="#" aria-label="Settings" style="width: 48px; height: 48px; border-radius: 12px; background: #1F252A; display: flex; align-items: center; justify-content: center">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ECEFF1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path></svg>
+    </a>
+  </div>
+
+  <a href="StockList.dc.html" style="background: #4FB3BF; color: #0C1B1E; border-radius: 24px; padding: 28px 22px; display: flex; flex-direction: column; gap: 18px; min-height: 300px; box-sizing: border-box; justify-content: flex-end">
+    <div style="width: 72px; height: 72px; border-radius: 18px; background: #0C1B1E22; display: flex; align-items: center; justify-content: center">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#0C1B1E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 32px; font-weight: 700">Stocktake</span>
+      <span style="font-size: 18px">Count and send stock</span>
+    </div>
+  </a>
+
+  <div style="background: #1F252A; border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
+    <div style="font-size: 16px; color: #A9B4BC">Last report sent 9 Dec</div>
+    <div style="display: flex; align-items: center; gap: 10px; font-size: 18px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2B45C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg>
+      <span><b style="color: #F2B45C">2 items low</b> · under 2 weeks left</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; font-size: 18px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7FD1A8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+      <span>12 of 19 counted since last report</span>
+    </div>
+  </div>
+
+  <div style="font-size: 15px; color: #A9B4BC; line-height: 1.45">More features, like dialysis sessions and the cleaning schedule, can be switched on in Settings when they are ready.</div>
+
+  <div style="margin-top: auto; font-size: 15px; color: #A9B4BC; text-align: center">Need help? Call Ron</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

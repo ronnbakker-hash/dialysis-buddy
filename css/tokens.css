@@ -1,0 +1,135 @@
+/*
+  Design tokens for Dialysis Buddy.
+  Values come from the agreed screens (docs/screens) and BUILD-BRIEF section 9.
+
+  Theme: js/settings.js sets data-theme="dark" or "light" on <html>
+  ("Auto" is resolved in JS from the phone's setting). Dark is the default.
+
+  Text size: every size below is in rem, so changing the root font-size
+  (data-text="large" / "xlarge") scales the whole app. The root starts at
+  100% so Android's own font-size setting is respected too.
+*/
+
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* latin-ext covers macrons (e.g. Māori place names). */
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/atkinson-hyperlegible-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/atkinson-hyperlegible-latin-ext-700-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  /* ---- Dark theme (default) ---- */
+  --bg: #15191C;
+  --bg-scanner: #0B0E10;
+  --surface: #1F252A;
+  --surface-2: #283037;
+  --border: #3A444C;
+  --text: #ECEFF1;
+  --text-2: #C4CCD2;          /* secondary */
+  --text-muted: #A9B4BC;
+  --icon-muted: #8A949B;      /* decorative icons on disabled tiles only */
+  --accent: #4FB3BF;          /* primary buttons */
+  --on-accent: #0C1B1E;       /* text on primary buttons */
+  --accent-text: #A6DEE5;     /* accent-coloured text on dark surfaces */
+  --accent-soft: #0C1B1E22;   /* icon chip on the accent tile */
+  --ok: #7FD1A8;              /* counted ✓ */
+  --ok-bg: #173B33;           /* success banner */
+  --ok-on-bg: #B9EBD2;
+  --warn: #F2B45C;            /* low ▲ */
+  --warn-bg: #3D2E15;
+  --warn-on-bg: #F8D9A8;
+  --danger: #F28B82;
+  --danger-bg: #3E1F1D;
+  --danger-on-bg: #F9C7C2;
+  --torch: #F2D27A;
+  --focus: #FFD866;           /* focus ring, visible on dark and on accent */
+  --scrim: rgba(0, 0, 0, 0.6);
+
+  /* ---- Type (body 18px at the default 16px root) ---- */
+  --font: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fs-xs: 0.875rem;   /* 14px: slot codes, small notes */
+  --fs-sm: 0.9375rem;  /* 15px */
+  --fs-md: 1rem;       /* 16px */
+  --fs-base: 1.125rem; /* 18px body */
+  --fs-lg: 1.3125rem;  /* 21px */
+  --fs-xl: 1.5rem;     /* 24px titles */
+  --fs-2xl: 1.75rem;   /* 28px big titles */
+  --fs-num: 2.5rem;    /* 40px stepper numbers */
+
+  /* ---- Sizes ---- */
+  --target: 3rem;      /* 48px minimum touch target */
+  --btn-main: 4rem;    /* 64px main buttons */
+  --btn-2: 3.25rem;    /* 52px secondary buttons */
+  --stepper: 4.5rem;   /* 72px stepper buttons */
+  --r-sm: 0.5rem;
+  --r-md: 0.75rem;
+  --r-lg: 0.875rem;
+  --r-xl: 1rem;
+  --r-2xl: 1.25rem;
+  --gap: 1rem;
+  --pad: 1rem;
+
+  color-scheme: dark;
+}
+
+/* ---- Light theme: same roles, contrast kept at 4.5:1 or better ---- */
+:root[data-theme="light"] {
+  --bg: #F1F4F5;
+  --bg-scanner: #0B0E10;      /* the scanner stays dark: camera view */
+  --surface: #FFFFFF;
+  --surface-2: #E3E9EC;
+  --border: #8C99A3;
+  --text: #14191C;
+  --text-2: #33404A;
+  --text-muted: #4B5863;
+  --icon-muted: #6B7780;
+  --accent: #4FB3BF;
+  --on-accent: #0C1B1E;
+  --accent-text: #0B5D68;
+  --accent-soft: #0C1B1E22;
+  --ok: #1B6E45;
+  --ok-bg: #D6F0E3;
+  --ok-on-bg: #0F4A2D;
+  --warn: #7F5200;
+  --warn-bg: #FBEBCF;
+  --warn-on-bg: #5C3B00;
+  --danger: #A32A20;
+  --danger-bg: #FBE1DE;
+  --danger-on-bg: #7A1D15;
+  --torch: #7F5200;
+  --focus: #0B5D68;
+  --scrim: rgba(0, 0, 0, 0.45);
+  color-scheme: light;
+}
+
+/* ---- Text size setting ---- */
+:root { font-size: 100%; }
+:root[data-text="large"] { font-size: 112.5%; }
+:root[data-text="xlarge"] { font-size: 125%; }
