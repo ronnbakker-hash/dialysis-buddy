@@ -10,6 +10,7 @@ import { html, qs } from '../ui/dom.js';
 import { icons } from '../ui/icons.js';
 import { topbar } from '../ui/parts.js';
 import { showToast } from '../ui/toast.js';
+import { withBusy } from '../ui/busy.js';
 import { getPrefs, setPref } from '../prefs.js';
 import { refresh } from '../router.js';
 import * as api from '../data/api.js';
@@ -80,7 +81,7 @@ export async function render() {
         ${field('helperName', 'Helper name', s.helperName, { hint: 'Shown as "Need help? Call …" on the home screen.' })}
         ${field('helperPhone', 'Helper phone', s.helperPhone, { type: 'tel', inputmode: 'tel' })}
         ${field('lowWeeksThreshold', 'Warn when stock is under (weeks)', s.lowWeeksThreshold, { type: 'number', inputmode: 'numeric' })}
-        <button type="submit" class="btn btn--primary">Save report details</button>
+        <button type="submit" class="btn btn--primary" id="save-report">Save report details</button>
       </form>
 
       ${connectionSection(problem)}
@@ -129,42 +130,40 @@ export function mount(root) {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(e.target));
     data.lowWeeksThreshold = Math.max(1, Number(data.lowWeeksThreshold) || 2);
-    try {
-      await api.saveSettings(data);
-      showToast('Report details saved.');
-    } catch (err) {
-      showToast(err.message || 'Could not save. Please try again.');
-    }
+    await withBusy(qs('#save-report', root), 'Saving…', async () => {
+      try {
+        await api.saveSettings(data);
+        showToast('Report details saved.');
+      } catch (err) {
+        showToast(err.message || 'Could not save. Please try again.');
+      }
+    });
   });
 
   qs('#connect-form', root)?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const btn = qs('#connect-btn', root);
-    btn.disabled = true;
-    btn.textContent = 'Connecting…';
-    try {
-      const { sheetName } = await api.connect(qs('#connect-code', root).value);
-      showToast(`Connected to ${sheetName || 'your Google Sheet'}.`);
-      refresh();
-    } catch (err) {
-      showToast(err.message || 'Could not connect. Please check the code.');
-      btn.disabled = false;
-      btn.textContent = 'Connect';
-    }
+    let ok = false;
+    await withBusy(qs('#connect-btn', root), 'Connecting…', async () => {
+      try {
+        const { sheetName } = await api.connect(qs('#connect-code', root).value);
+        showToast(`Connected to ${sheetName || 'your Google Sheet'}.`);
+        ok = true;
+      } catch (err) {
+        showToast(err.message || 'Could not connect. Please check the code.');
+      }
+    });
+    if (ok) refresh();
   });
 
   qs('#check-conn', root)?.addEventListener('click', async (e) => {
-    const btn = e.currentTarget;
-    btn.disabled = true;
-    btn.textContent = 'Checking…';
-    try {
-      const { sheetName } = await api.checkConnection();
-      showToast(`All good: connected to ${sheetName}.`);
-    } catch (err) {
-      showToast(err.message);
-    }
-    btn.disabled = false;
-    btn.textContent = 'Check the connection';
+    await withBusy(e.currentTarget, 'Checking…', async () => {
+      try {
+        const { sheetName } = await api.checkConnection();
+        showToast(`All good: connected to ${sheetName}.`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
   });
 
   qs('#disconnect', root)?.addEventListener('click', async () => {

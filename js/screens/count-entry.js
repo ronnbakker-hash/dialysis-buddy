@@ -7,7 +7,7 @@ import { html, render as toString, qs } from '../ui/dom.js';
 import { topbar } from '../ui/parts.js';
 import { icons } from '../ui/icons.js';
 import { showToast } from '../ui/toast.js';
-import { shortDate, splitText, weeksText, scriptText } from '../logic/format.js';
+import { shortDate, splitText, weeksText } from '../logic/format.js';
 import { weeksLeft } from '../logic/stock.js';
 import { navigate, refresh } from '../router.js';
 import * as api from '../data/api.js';
@@ -49,7 +49,7 @@ export async function render(slotId) {
     : 'Not counted before';
 
   return html`
-    <div class="screen">
+    <div class="screen screen--flush screen--count">
       <header class="topbar">
         <a class="icon-btn" href="#/stock" aria-label="Back to stock list">${icons.back()}</a>
         <span class="topbar__sub">${slot.location.name} · ${slot.slotId}${single ? '' : ` · ${per} per box`}</span>
@@ -70,7 +70,7 @@ export async function render(slotId) {
         </div>
         <p id="weeks" class="text-2"></p>
 
-        <div class="stack push-down" style="margin-top: 0.5rem">
+        <div class="stack bottom-bar">
           <button type="submit" class="btn btn--primary" data-next="scan">Save and scan next</button>
           <button type="submit" class="btn" data-next="list">Save and back to list</button>
         </div>
@@ -112,7 +112,9 @@ function update(root) {
     const where = ctx.multiPlace ? ' (all places)' : '';
     weeksEl.className = low ? 'warn' : 'text-2';
     // "none left" already says it; other wordings ("about 3 weeks") need "left" added.
-    const howLong = wl <= 0 ? `None in stock${where}` : `${weeksText(wl)} left${where} at ${scriptText(ctx.item)}`;
+    // Kept to one short line so the screen fits without scrolling.
+    const words = weeksText(wl);
+    const howLong = wl <= 0 ? `None in stock${where}` : `${words.charAt(0).toUpperCase()}${words.slice(1)} left${where}`;
     weeksEl.innerHTML = toString(html`${low ? html`<span aria-hidden="true">▲ </span>Low · ` : ''}${howLong}`);
   }
 

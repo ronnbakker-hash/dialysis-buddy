@@ -8,6 +8,7 @@ import { html, render as toString, qs } from '../ui/dom.js';
 import { icons } from '../ui/icons.js';
 import { topbar } from '../ui/parts.js';
 import { showToast } from '../ui/toast.js';
+import { withBusy } from '../ui/busy.js';
 import { navigate } from '../router.js';
 import { PERIOD_WEEKS } from '../logic/stock.js';
 import * as api from '../data/api.js';
@@ -67,8 +68,15 @@ export function mount(root) {
     const from = ids.indexOf(m.dataset.slot);
     const to = from + Number(m.dataset.move);
     [ids[from], ids[to]] = [ids[to], ids[from]];
-    await api.reorderSlots({ slotIds: ids });
-    state = await api.getState();
+    try {
+      await withBusy(m, '', async () => {
+        await api.reorderSlots({ slotIds: ids });
+        state = await api.getState();
+      });
+    } catch (err) {
+      showToast(err.message || 'Could not move it. Please try again.');
+      return;
+    }
     paint();
     // Keep focus on the same button so repeated taps keep moving it.
     const again = qs(`[data-slot="${m.dataset.slot}"][data-move="${m.dataset.move}"]`, root);
@@ -142,7 +150,7 @@ export const edit = {
             </fieldset>`}
 
           <div id="form-error" role="alert"></div>
-          <button type="submit" class="btn btn--primary">Save item</button>
+          <button type="submit" class="btn btn--primary" id="save-item">Save item</button>
         </form>
       </div>`;
   },
@@ -152,13 +160,25 @@ export const edit = {
     form.addEventListener('click', async (e) => {
       const add = e.target.closest('[data-add-slot]');
       if (!add) return;
-      const slot = await api.saveSlot({ itemId, locationId: add.dataset.addSlot });
-      showToast(`Added label ${slot.slotId}. Print it as DB:${slot.slotId}.`, { seconds: 10 });
-      navigate(`/items/${itemId}`);
+      await withBusy(add, 'Adding…', async () => {
+        try {
+          const slot = await api.saveSlot({ itemId, locationId: add.dataset.addSlot });
+          showToast(`Added label ${slot.slotId}. Print it as DB:${slot.slotId}.`, { seconds: 10 });
+          navigate(`/items/${itemId}`);
+        } catch (err) {
+          showToast(err.message || 'Could not add the label. Please try again.');
+        }
+      });
     });
     form.addEventListener('change', async (e) => {
       const box = e.target.closest('[data-slot-active]');
-      if (box) await api.saveSlot({ slotId: box.dataset.slotActive, active: box.checked });
+      if (!box) return;
+      try {
+        await api.saveSlot({ slotId: box.dataset.slotActive, active: box.checked });
+      } catch (err) {
+        box.checked = !box.checked; // put it back: it wasn't saved
+        showToast(err.message || 'Could not save that. Please try again.');
+      }
     });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -180,9 +200,15 @@ export const edit = {
         active: f.get('active') === 'on',
       };
       if (itemId !== 'new') item.itemId = itemId;
-      const saved = await api.saveItem(item);
-      showToast(`Saved ${saved.name || name}.`);
-      navigate(itemId === 'new' ? `/items/${saved.itemId}` : '/items');
+      await withBusy(qs('#save-item', root), 'Saving…', async () => {
+        try {
+          const saved = await api.saveItem(item);
+          showToast(`Saved ${saved.name || name}.`);
+          navigate(itemId === 'new' ? `/items/${saved.itemId}` : '/items');
+        } catch (err) {
+          showToast(err.message || 'Could not save. Please try again.');
+        }
+      });
     });
   },
 };
