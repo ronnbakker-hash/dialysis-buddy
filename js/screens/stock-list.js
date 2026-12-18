@@ -5,7 +5,7 @@
 */
 import { html, render as toString, qs } from '../ui/dom.js';
 import { icons } from '../ui/icons.js';
-import { slotStatus, statusText } from '../ui/parts.js';
+import { slotStatus, statusText, syncNotice } from '../ui/parts.js';
 import { shortDate, splitText } from '../logic/format.js';
 import { getPrefs, setPref } from '../prefs.js';
 import * as api from '../data/api.js';
@@ -27,6 +27,7 @@ export async function render() {
           <a class="btn btn--send" href="#/send">${icons.send({ size: 20 })} Send</a>
         </header>
         <p class="muted small">${summary.freshItems} of ${summary.activeItems} counted since last report${lastSend ? ` (${shortDate(lastSend.sentAt)})` : ''}</p>
+        ${syncNotice(state.sync)}
         <div id="list-controls"></div>
       </div>
       <div id="list-body" role="tabpanel" aria-labelledby="tab-current"></div>

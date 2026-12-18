@@ -4,7 +4,7 @@
 */
 import { html } from '../ui/dom.js';
 import { icons } from '../ui/icons.js';
-import { helpLine } from '../ui/parts.js';
+import { helpLine, syncNotice } from '../ui/parts.js';
 import { shortDate, plural } from '../logic/format.js';
 import * as api from '../data/api.js';
 
@@ -26,6 +26,7 @@ export async function render() {
       </header>
 
       ${api.isDemo() ? html`<p class="banner banner--info small">Demo mode: made-up items and counts.</p>` : ''}
+      ${syncNotice(state.sync)}
 
       <section class="card" aria-label="Stock status">
         <p class="muted small">${lastSend ? `Last report sent ${shortDate(lastSend.sentAt)}` : 'No report sent yet'}</p>

@@ -3,8 +3,9 @@
 A small installable web app (PWA) for counting home dialysis supplies and emailing a stock report.
 Plain HTML, CSS and JavaScript: no framework, no build step.
 
-**Status: Milestone 1** (app shell, design and every screen with made-up demo data). There is no
-camera scanning yet and no Google Sheet connection. Nothing is emailed: "Send report" only pretends.
+**Status: Milestone 3.** Camera scanning works, and counts are saved to the household's Google Sheet
+(see [docs/SETUP-SHEET.md](docs/SETUP-SHEET.md)). Until a phone is connected it shows made-up demo data.
+Emailing the report comes in Milestone 4: "Send report" doesn't send yet.
 
 ## Run it on your PC
 
@@ -41,6 +42,11 @@ If you add a new file, also add it to the `SHELL` list in `sw.js`.
 | `js/screens/` | One file per screen |
 | `js/data/api.js` | The one place screens get data from |
 | `js/data/demo-*.js` | Made-up data and a pretend backend (kept in the browser) |
+| `js/data/sheet-backend.js` | Talks to the Google Sheet; the queue that keeps counts safe |
+| `js/data/idb.js`, `connection.js` | Phone storage (IndexedDB) and the saved Sheet connection |
+| `js/scan/` | Camera scanning (BarcodeDetector, with jsQR as back-up) |
+| `apps-script/` | The Google Sheet's script: setup, API |
+| `tools/fake-apps-script.mjs` | Runs `Code.gs` locally with a pretend Sheet, for testing |
 | `js/logic/` | Stock sums (weeks left, fresh, low) and wording |
 | `tools/make-icons.mjs` | Remakes the app icons: `node tools/make-icons.mjs` |
 | `docs/` | Brief, scope, item list and agreed screen designs |

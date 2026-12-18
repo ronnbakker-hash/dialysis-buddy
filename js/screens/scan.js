@@ -14,6 +14,7 @@ import { beep, buzz } from '../ui/feedback.js';
 import { navigate } from '../router.js';
 import * as api from '../data/api.js';
 import { startScanner, CameraProblem } from '../scan/camera-scanner.js';
+import { isConnectCode } from '../data/connection.js';
 
 export const title = 'Scan a label';
 
@@ -27,7 +28,13 @@ const OPEN_DELAY_MS = 900;
 let state = null;
 
 export async function render() {
-  state = await api.getState();
+  // The scanner must open even if the Sheet can't be reached, so a new
+  // connect code can always be scanned.
+  try {
+    state = await api.getState();
+  } catch {
+    state = { slots: [], settings: {} };
+  }
   return html`
     <div class="screen screen--scanner">
       <header class="topbar">
@@ -116,9 +123,33 @@ export function mount(root) {
   }
 
   /** Called with the text inside every QR code the camera reads. */
+  /** A "connect" QR code (DBC1|url|key): link this phone to the Sheet. */
+  async function handleConnect(text) {
+    found = true;
+    beep(true); buzz(true);
+    stopCamera();
+    show(html`<p class="banner banner--info">${icons.circle({ size: 22 })}<span>Connect code found. Checking it with the Sheet…</span></p>`);
+    try {
+      const { sheetName } = await api.connect(text);
+      show(html`<p class="banner banner--ok">${icons.check({ size: 22 })}<span>Connected to ${sheetName || 'your Google Sheet'}.</span></p>`);
+      openTimer = setTimeout(() => navigate('/'), 1500);
+    } catch (err) {
+      beep(false); buzz(false);
+      show(html`<p class="banner banner--warn">${icons.warn({ size: 22 })}<span>${err.message || 'That connect code didn\'t work.'}</span></p>`);
+      found = false;
+      lastBad = { text, at: Date.now() };
+      startCamera();
+    }
+  }
+
   function handleCode(text) {
     if (found || left) return;
     const now = Date.now();
+    if (isConnectCode(text)) {
+      if (text === lastBad.text && now - lastBad.at < REPEAT_QUIET_MS * 3) return;
+      handleConnect(text);
+      return;
+    }
     const isRepeat = text === lastBad.text && now - lastBad.at < REPEAT_QUIET_MS;
 
     if (!LABEL_PREFIX.test(text)) {

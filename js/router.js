@@ -50,9 +50,11 @@ async function handle() {
     console.error(err);
     markup = html`
       <div class="screen">
-        <h1 tabindex="-1">Something went wrong</h1>
+        <h1 tabindex="-1">${err.kind === 'bad-key' ? 'Connect this phone again'
+          : err.kind === 'offline' ? 'Can\'t reach the Sheet' : 'Something went wrong'}</h1>
         <p class="text-2">${err.message || 'Please try again.'}</p>
-        <a class="btn btn--primary" href="#/">Back to home</a>
+        <button type="button" class="btn btn--primary" onclick="location.reload()">Try again</button>
+        <a class="btn" href="#/settings">Go to Settings</a>
       </div>`;
   }
   // If the user tapped somewhere else while this was loading, drop it.

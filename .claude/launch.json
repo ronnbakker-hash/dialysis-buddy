@@ -6,6 +6,12 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["--yes", "serve", ".", "-l", "5173"],
       "port": 5173
+    },
+    {
+      "name": "fake-apps-script",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tools/fake-apps-script.mjs"],
+      "port": 5174
     }
   ]
 }

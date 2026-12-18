@@ -103,7 +103,8 @@ export function computeState(raw) {
       everCounted: counted.length > 0,
       weeklyUse: weeklyUse(item),
       weeksLeft: wl,
-      low: wl !== null && wl < threshold,
+      // Never counted means "we don't know", not "none left": don't call it low.
+      low: wl !== null && counted.length > 0 && wl < threshold,
     };
   });
 

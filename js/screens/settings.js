@@ -38,7 +38,15 @@ function field(name, label, value, { type = 'text', hint = '', inputmode = '', a
 }
 
 export async function render() {
-  const { settings: s } = await api.getState();
+  // Settings must always open, even when the Sheet can't be reached:
+  // it's where a broken connection gets fixed.
+  let s = {};
+  let problem = '';
+  try {
+    ({ settings: s } = await api.getState());
+  } catch (err) {
+    problem = err.message || 'Can\'t reach the Google Sheet.';
+  }
   const prefs = getPrefs();
   return html`
     <div class="screen">
@@ -75,15 +83,37 @@ export async function render() {
         <button type="submit" class="btn btn--primary">Save report details</button>
       </form>
 
+      ${connectionSection(problem)}
+    </div>`;
+}
+
+function connectionSection(problem) {
+  const conn = api.connectionInfo();
+  if (conn) {
+    return html`
       <section class="settings-group" aria-labelledby="h-conn">
         <h2 id="h-conn">Connection</h2>
-        <p class="banner banner--info">${api.isDemo()
-          ? 'Not connected. The app is using made-up demo data. Connecting to your Google Sheet comes in a later version.'
-          : 'Connected to your Google Sheet.'}</p>
-        <button type="button" class="btn" disabled aria-disabled="true">${icons.scan()} Scan a connect code</button>
-        ${api.isDemo() ? html`<button type="button" class="btn btn--danger" id="reset-demo">Reset demo data</button>` : ''}
-      </section>
-    </div>`;
+        ${problem ? html`<p class="banner banner--warn">${icons.warn({ size: 22 })}<span>${problem}</span></p>`
+          : html`<p class="banner banner--ok">${icons.check({ size: 22 })}<span>Connected to the Google Sheet${conn.sheetName ? html` “${conn.sheetName}”` : ''}.</span></p>`}
+        <button type="button" class="btn" id="check-conn">Check the connection</button>
+        <a class="btn" href="#/scan">${icons.scan()} Scan a new connect code</a>
+        <button type="button" class="btn btn--danger" id="disconnect">Disconnect this phone</button>
+      </section>`;
+  }
+  return html`
+    <section class="settings-group" aria-labelledby="h-conn">
+      <h2 id="h-conn">Connection</h2>
+      <p class="banner banner--info">Not connected. The app is showing made-up demo data.</p>
+      <a class="btn btn--primary" href="#/scan">${icons.scan()} Scan a connect code</a>
+      <form id="connect-form" class="field" novalidate>
+        <label class="field-label" for="connect-code">Or paste the connect code</label>
+        <textarea class="input" id="connect-code" name="code" rows="3" autocomplete="off" spellcheck="false"
+          placeholder="DBC1|https://script.google.com/…|…"></textarea>
+        <span class="hint">Your helper gets this from the Sheet: Dialysis Buddy menu, Show connect code.</span>
+        <button type="submit" class="btn" id="connect-btn">Connect</button>
+      </form>
+      <button type="button" class="btn btn--danger" id="reset-demo">Reset demo data</button>
+    </section>`;
 }
 
 export function mount(root) {
@@ -99,8 +129,53 @@ export function mount(root) {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(e.target));
     data.lowWeeksThreshold = Math.max(1, Number(data.lowWeeksThreshold) || 2);
-    await api.saveSettings(data);
-    showToast('Report details saved.');
+    try {
+      await api.saveSettings(data);
+      showToast('Report details saved.');
+    } catch (err) {
+      showToast(err.message || 'Could not save. Please try again.');
+    }
+  });
+
+  qs('#connect-form', root)?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = qs('#connect-btn', root);
+    btn.disabled = true;
+    btn.textContent = 'Connecting…';
+    try {
+      const { sheetName } = await api.connect(qs('#connect-code', root).value);
+      showToast(`Connected to ${sheetName || 'your Google Sheet'}.`);
+      refresh();
+    } catch (err) {
+      showToast(err.message || 'Could not connect. Please check the code.');
+      btn.disabled = false;
+      btn.textContent = 'Connect';
+    }
+  });
+
+  qs('#check-conn', root)?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    btn.textContent = 'Checking…';
+    try {
+      const { sheetName } = await api.checkConnection();
+      showToast(`All good: connected to ${sheetName}.`);
+    } catch (err) {
+      showToast(err.message);
+    }
+    btn.disabled = false;
+    btn.textContent = 'Check the connection';
+  });
+
+  qs('#disconnect', root)?.addEventListener('click', async () => {
+    const { pending } = (await api.getSyncStatus()) || {};
+    const warning = pending
+      ? `${pending} count(s) haven't reached the Sheet yet and would stay on this phone. Disconnect anyway?`
+      : 'Disconnect this phone from the Google Sheet? The counts in the Sheet are kept. You can connect again with the connect code.';
+    if (!confirm(warning)) return;
+    await api.disconnect();
+    showToast('Disconnected. The app is showing demo data.');
+    refresh();
   });
 
   qs('#reset-demo', root)?.addEventListener('click', async () => {
