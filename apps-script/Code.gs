@@ -21,7 +21,7 @@
     Wi-Fi drop, the same count is not saved twice.
 */
 
-const APP_VERSION = 'm3-001';
+const APP_VERSION = 'm4-001';
 
 // ---------- Tabs and their columns ----------
 // Changing a column name here also changes what the app receives
@@ -31,13 +31,13 @@ const TABS = {
   Locations: ['LocationID', 'Name', 'Prefix', 'RouteOrder'],
   Slots: ['SlotID', 'ItemID', 'LocationID', 'ShelfOrder', 'Active'],
   Counts: ['CountID', 'SlotID', 'ItemID', 'Boxes', 'Loose', 'Total', 'CountedAt', 'Undone', 'ClientID'],
-  Sends: ['SendID', 'SentAt', 'SentTo', 'Note', 'ItemsFresh', 'ItemsCarried'],
-  SendLines: ['SendID', 'ItemID', 'Total', 'Boxes', 'Loose', 'LastCounted'],
+  Sends: ['SendID', 'SentAt', 'SentTo', 'Note', 'ItemsFresh', 'ItemsCarried', 'ClientID'],
+  SendLines: ['SendID', 'ItemID', 'Total', 'Boxes', 'Loose', 'LastCounted', 'Fresh'],
   Settings: ['Key', 'Value'],
 };
 
 // Columns that hold Y/N in the Sheet and true/false in the app.
-const YES_NO = ['StockItem', 'Active', 'Undone'];
+const YES_NO = ['StockItem', 'Active', 'Undone', 'Fresh'];
 // Columns that hold a date and time.
 const DATES = ['CountedAt', 'SentAt', 'LastCounted'];
 
@@ -107,6 +107,7 @@ function onOpen() {
     .addItem('Set up sheets', 'setUpSheet')
     .addItem('Show connect code', 'showConnectCode')
     .addItem('Change web app address', 'changeWebAppUrl')
+    .addItem('Allow sending email', 'allowEmail')
     .addSeparator()
     .addItem('Make a new access key (disconnects phones)', 'makeNewAccessKey')
     .addToUi();
@@ -218,6 +219,19 @@ function changeWebAppUrl() {
  * Shows the text to put in the "connect" QR code (or to paste into the app).
  * Format: DBC1|<web app URL>|<access key>
  */
+/**
+ * Run once (from the menu) after pasting a script that sends email:
+ * Google asks the Sheet's owner to allow "Send email as you".
+ */
+function allowEmail() {
+  const left = MailApp.getRemainingDailyQuota();
+  const msg = 'Email is ready. Gmail will let this Sheet send ' + left + ' more emails today.\n\n' +
+    'Reports go to: ' + (readSettings_().recipientEmail || '(no address yet: fill in RecipientEmail in the Settings tab)');
+  try {
+    SpreadsheetApp.getUi().alert('Dialysis Buddy', msg, SpreadsheetApp.getUi().ButtonSet.OK);
+  } catch (e) { console.log(msg); }
+}
+
 function showConnectCode() {
   const url = getWebAppUrl_(false);
   const ui = SpreadsheetApp.getUi();
@@ -388,6 +402,57 @@ const ACTIONS = {
     return { sends: sends, counts: counts, items: items };
   },
 
+  /**
+   * Emails the stock report and records it in Sends + SendLines.
+   * The phone works out the figures (js/logic/stock.js) and sends one line
+   * per item; this builds the email from them and the Items tab.
+   * Idempotent on clientId: if the phone retries after a slow answer,
+   * the email is not sent twice.
+   */
+  sendReport(req) {
+    const clientId = String(req.clientId || '');
+    if (!clientId) throw userError_('The report was missing its ID. Please try again.');
+    const done = readTable_('Sends').rows.filter((s) => s.clientId === clientId)[0];
+    if (done) return { send: done, again: true };
+
+    const settings = readSettings_();
+    const send = {
+      sendId: 'S' + Utilities.formatDate(new Date(), 'UTC', 'yyMMddHHmmss') + Math.floor(Math.random() * 1000),
+      sentAt: new Date().toISOString(),
+      sentTo: recipients_(settings).to,
+      note: String(req.note || '').slice(0, 300),
+      clientId: clientId,
+    };
+    const lines = (req.lines || []).map((l) => ({
+      sendId: send.sendId,
+      itemId: String(l.itemId),
+      boxes: wholeNumber_(l.boxes),
+      loose: wholeNumber_(l.loose),
+      total: wholeNumber_(l.total),
+      lastCounted: l.lastCounted ? validDate_(l.lastCounted) || '' : '',
+      fresh: !!l.fresh,
+    }));
+    if (!lines.length) throw userError_('There are no items to send.');
+    send.itemsFresh = lines.filter((l) => l.fresh).length;
+    send.itemsCarried = lines.length - send.itemsFresh;
+
+    // Email first: if it fails, nothing is recorded and she can try again.
+    sendReportEmail_(send, lines, settings, null);
+    appendRow_('Sends', send);
+    appendRows_('SendLines', lines);
+    return { send: send };
+  },
+
+  /** Sends a past report again, to today's recipient, marked as a copy. */
+  resendReport(req) {
+    const send = readTable_('Sends').rows.filter((s) => s.sendId === req.sendId)[0];
+    if (!send) throw userError_('That report could not be found in the Sheet.');
+    const lines = readTable_('SendLines').rows.filter((l) => l.sendId === send.sendId);
+    const settings = readSettings_();
+    sendReportEmail_(send, lines, settings, { copy: true });
+    return { sentTo: recipients_(settings).to };
+  },
+
   saveSettings(req) {
     const s = req.settings || {};
     const sheet = getSheet_('Settings');
@@ -508,9 +573,21 @@ function readTable_(name) {
 }
 
 function appendRow_(name, obj) {
+  appendRows_(name, [obj]);
+}
+
+/** Adds rows in one go. Adds any column the tab is missing first
+ *  (e.g. ClientID after an update), so nothing is silently dropped. */
+function appendRows_(name, objs) {
+  if (!objs.length) return;
   const sheet = getSheet_(name);
-  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
-  sheet.appendRow(headers.map((h) => toCell_(h, obj[camel_(h)])));
+  let headers = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0];
+  (TABS[name] || []).filter((h) => headers.indexOf(h) === -1).forEach((h) => {
+    sheet.getRange(1, headers.length + 1).setValue(h).setFontWeight('bold');
+    headers = headers.concat([h]);
+  });
+  const values = objs.map((obj) => headers.map((h) => toCell_(h, obj[camel_(h)])));
+  sheet.getRange(sheet.getLastRow() + 1, 1, values.length, headers.length).setValues(values);
 }
 
 function updateRow_(table, row, changes) {
@@ -542,4 +619,171 @@ function wholeNumber_(v) {
 function validDate_(v) {
   const d = new Date(v);
   return isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+// ======================================================================
+// The report email (BUILD-BRIEF section 6, docs/Sample-Stock-Report-Email.html)
+// ======================================================================
+
+function recipients_(settings) {
+  const to = String(settings.recipientEmail || '').trim();
+  const cc = String(settings.ccEmail || '').trim();
+  const looksOk = (a) => /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(a);
+  if (!to) throw userError_('There is no email address to send to yet. Add it in Settings, under "Their email".');
+  if (!looksOk(to)) throw userError_('The email address in Settings doesn\'t look right: ' + to);
+  if (cc && !looksOk(cc)) throw userError_('The "Copy to" address in Settings doesn\'t look right: ' + cc);
+  return { to: to, cc: cc };
+}
+
+function sendReportEmail_(send, lines, settings, opts) {
+  const copy = !!(opts && opts.copy);
+  const who = recipients_(settings);
+  if (MailApp.getRemainingDailyQuota() < 1) {
+    throw userError_('Gmail\'s limit for today has been reached. Please try again tomorrow.');
+  }
+  const report = buildReport_(send, lines, settings, copy);
+  const message = {
+    to: who.to,
+    subject: report.subject,
+    body: report.text,
+    htmlBody: report.html,
+    name: String(settings.patientName || 'Dialysis Buddy'),
+    attachments: [Utilities.newBlob(report.csv, 'text/csv', report.csvName)],
+  };
+  if (who.cc) message.cc = who.cc;
+  try {
+    MailApp.sendEmail(message);
+  } catch (err) {
+    console.error(err && err.stack || err);
+    throw userError_('The email couldn\'t be sent. Ask your helper to open the Sheet and choose Dialysis Buddy > Allow sending email.');
+  }
+}
+
+/** Subject, HTML body, plain-text body and CSV for one report. */
+function buildReport_(send, lines, settings, copy) {
+  const tz = Session.getScriptTimeZone();
+  const day = (iso) => (iso ? Utilities.formatDate(new Date(iso), tz, 'd MMM yyyy') : '');
+  const shortDay = (iso) => (iso ? Utilities.formatDate(new Date(iso), tz, 'd MMM') : '');
+  const patient = String(settings.patientName || '');
+  const customer = String(settings.customerNumber || '');
+  const phone = String(settings.phone || '');
+  const sentDay = day(send.sentAt);
+
+  // Items in the form's order, grouped by section (Main, then ZDO Process).
+  const itemById = {};
+  readTable_('Items').rows.forEach((i) => { itemById[i.itemId] = i; });
+  const rows = lines
+    .map((l) => ({ line: l, item: itemById[l.itemId] || { name: l.itemId, section: 'Main', unitsPerBox: 1, formOrder: 9999 } }))
+    .sort((a, b) => (Number(a.item.formOrder) || 0) - (Number(b.item.formOrder) || 0));
+  const sections = [];
+  rows.forEach((r) => {
+    const name = String(r.item.section || 'Main');
+    let sec = sections.filter((x) => x.name === name)[0];
+    if (!sec) { sec = { name: name, rows: [] }; sections.push(sec); }
+    sec.rows.push(r);
+  });
+
+  // One row's cells, shared by the table, the text and the CSV.
+  const cells = (r) => {
+    const per = Number(r.item.unitsPerBox) || 1;
+    const counted = !!r.line.lastCounted;
+    return {
+      material: String(r.item.materialNo || ''),
+      name: String(r.item.name || ''),
+      per: per,
+      // Items that come singly have no "boxes" figure, like the paper form.
+      boxes: counted && per > 1 ? String(r.line.boxes) : '',
+      eaches: counted ? String(per > 1 ? r.line.loose : r.line.total) : '',
+      last: counted ? shortDay(r.line.lastCounted) : 'Not counted',
+      lastFull: counted ? day(r.line.lastCounted) : '',
+      fresh: !!r.line.fresh,
+      script: [r.item.scriptQty, r.item.scriptPeriod].filter((v) => v !== '' && v !== null && v !== undefined).join(' '),
+    };
+  };
+
+  const fresh = lines.filter((l) => l.fresh).length;
+  const carried = lines.filter((l) => !l.fresh);
+  const oldest = carried.map((l) => l.lastCounted).filter(String).sort()[0];
+  const summary = fresh + ' of ' + lines.length + ' items counted since last report.' +
+    (carried.length ? ' ' + carried.length + ' carried forward' + (oldest ? ' (oldest ' + shortDay(oldest) + ')' : '') + '.' : '');
+
+  const subject = ['Home Patient Stocktake', patient, customer ? 'Customer ' + customer : '', sentDay]
+    .filter(String).join(' - ') + (copy ? ' (copy)' : '');
+
+  // ---- HTML: inline styles only, email apps drop <style> blocks ----
+  const td = 'border:1px solid #bbb;padding:6px 8px;font-size:14px;';
+  const th = 'border:1px solid #bbb;padding:6px 8px;font-size:13px;background:#f3f3f3;text-align:left;';
+  const heads = ['Material #', 'Description', 'Units per box', 'Stock on hand (boxes)', 'Stock on hand (eaches)', 'Last counted', 'Script / usage'];
+  const info = [['Patient', patient], ['Customer number', customer], ['Date sent', sentDay], ['Summary', summary]];
+  if (send.note) info.push(['Note', send.note]);
+  let html = '<div style="font-family:Arial,Helvetica,sans-serif;color:#222;">';
+  if (copy) html += '<p style="font-size:13px;color:#555;">This is a copy of the report first sent on ' + esc_(sentDay) + '.</p>';
+  html += '<p>Hello,</p><p>Please find my current stock on hand below.</p>';
+  html += '<table style="border-collapse:collapse;font-size:14px;margin-bottom:12px;">' +
+    info.filter((r) => r[1]).map((r) => '<tr><td style="padding:2px 12px 2px 0;color:#555;">' + esc_(r[0]) + '</td><td>' + esc_(r[1]) + '</td></tr>').join('') +
+    '</table>';
+  html += '<table style="border-collapse:collapse;"><tr>' + heads.map((h) => '<th style="' + th + '">' + esc_(h) + '</th>').join('') + '</tr>';
+  sections.forEach((sec) => {
+    html += '<tr><td colspan="7" style="padding:6px 8px;background:#1f4e9c;color:#fff;font-weight:bold;font-size:13px;">' + esc_(sec.name) + '</td></tr>';
+    sec.rows.forEach((r) => {
+      const c = cells(r);
+      // Not recounted since the last report: orange AND a star, so it
+      // doesn't rely on colour alone.
+      const last = c.fresh
+        ? '<td style="' + td + '">' + esc_(c.last) + '</td>'
+        : '<td style="' + td + 'color:#b06000;font-weight:bold;">' + esc_(c.last) + ' *</td>';
+      html += '<tr><td style="' + td + '">' + esc_(c.material) + '</td><td style="' + td + '">' + esc_(c.name) + '</td>' +
+        '<td style="' + td + '" align="right">' + c.per + '</td><td style="' + td + '" align="right">' + esc_(c.boxes) + '</td>' +
+        '<td style="' + td + '" align="right">' + esc_(c.eaches) + '</td>' + last + '<td style="' + td + '">' + esc_(c.script) + '</td></tr>';
+    });
+  });
+  html += '</table>';
+  html += '<p style="font-size:13px;color:#555;">' +
+    (carried.length ? '* Not counted since the last report: the figure shown is the last count.<br>' : '') +
+    'A CSV copy is attached.</p>';
+  html += '<p>Thanks,<br>' + [patient, phone].filter(String).map(esc_).join('<br>') + '</p>';
+  html += '<p style="font-size:11px;color:#999;">Sent from Dialysis Buddy</p></div>';
+
+  // ---- Plain text, for email apps that don't show HTML ----
+  const text = [];
+  if (copy) text.push('This is a copy of the report first sent on ' + sentDay + '.', '');
+  text.push('Hello,', '', 'Please find my current stock on hand below.', '');
+  info.filter((r) => r[1]).forEach((r) => text.push(r[0] + ': ' + r[1]));
+  sections.forEach((sec) => {
+    text.push('', sec.name.toUpperCase());
+    sec.rows.forEach((r) => {
+      const c = cells(r);
+      const boxes = c.boxes === '1' ? '1 box' : c.boxes + ' boxes';
+      const stock = c.eaches === '' ? 'not counted'
+        : c.boxes !== '' ? boxes + ' + ' + c.eaches + ' (' + c.per + ' per box), counted ' + c.last
+        : c.eaches + ', counted ' + c.last;
+      text.push(c.material + '  ' + c.name + ': ' + stock + (c.fresh ? '' : ' *'));
+    });
+  });
+  text.push('');
+  if (carried.length) text.push('* Not counted since the last report: the figure shown is the last count.');
+  text.push('A CSV copy is attached.', '', 'Thanks,');
+  [patient, phone].filter(String).forEach((v) => text.push(v));
+
+  // ---- CSV: the same columns, plus the section and a Yes/No for "fresh" ----
+  const csvRows = [['Section'].concat(heads.slice(0, 6), ['Counted since last report', 'Script / usage'])];
+  sections.forEach((sec) => sec.rows.forEach((r) => {
+    const c = cells(r);
+    csvRows.push([sec.name, c.material, c.name, c.per, c.boxes, c.eaches, c.lastFull, c.fresh ? 'Yes' : 'No', c.script]);
+  }));
+  // The BOM at the start helps Excel read it as UTF-8.
+  const csv = '\ufeff' + csvRows.map((r) => r.map(csvCell_).join(',')).join('\r\n') + '\r\n';
+  const csvName = 'Stocktake ' + Utilities.formatDate(new Date(send.sentAt), tz, 'yyyy-MM-dd') + '.csv';
+
+  return { subject: subject, html: html, text: text.join('\n'), csv: csv, csvName: csvName };
+}
+
+function esc_(v) {
+  return String(v === null || v === undefined ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function csvCell_(v) {
+  const s = String(v === null || v === undefined ? '' : v);
+  return '"' + s.replace(/"/g, '""') + '"';
 }

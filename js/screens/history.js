@@ -7,6 +7,7 @@ import { icons } from '../ui/icons.js';
 import { topbar } from '../ui/parts.js';
 import { shortDate, time, splitText } from '../logic/format.js';
 import { showToast } from '../ui/toast.js';
+import { withBusy } from '../ui/busy.js';
 import * as api from '../data/api.js';
 
 export const title = 'History';
@@ -79,29 +80,30 @@ export const detail = {
                 const it = itemById.get(l.itemId);
                 return html`<tr>
                   <td>${it ? it.name : l.itemId}</td>
-                  <td class="num">${l.total}</td>
-                  <td>${l.lastCounted ? shortDate(l.lastCounted) : '–'}</td>
+                  <td class="num">${l.lastCounted ? l.total : '–'}</td>
+                  <td>${l.lastCounted ? shortDate(l.lastCounted) : 'Not counted'}${l.fresh === false ? ' *' : ''}</td>
                 </tr>`;
               })}
             </tbody>
           </table>
         </div>
+        ${send.lines.some((l) => l.fresh === false) ? html`<p class="hint">* Not counted again before this report: it showed the last count.</p>` : ''}
         <button type="button" class="btn btn--primary" id="resend">${icons.send({ size: 22 })} Send this report again</button>
       </div>`;
   },
   mount(root, sendId) {
     const btn = qs('#resend', root);
     btn?.addEventListener('click', async () => {
-      btn.disabled = true;
-      btn.textContent = 'Sending…';
-      try {
-        const r = await api.resendReport({ sendId });
-        showToast(`Sent again to ${r.sentTo}.`);
-      } catch (err) {
-        showToast(err.message || 'It did not send. Please try again.');
-      }
-      btn.disabled = false;
-      btn.textContent = 'Send this report again';
+      if (btn.dataset.busy) return;
+      if (!confirm('Send a copy of this report again? It goes to the address in Settings, marked as a copy.')) return;
+      await withBusy(btn, 'Sending…', async () => {
+        try {
+          const r = await api.resendReport({ sendId });
+          showToast(`Sent again to ${r.sentTo}.`);
+        } catch (err) {
+          showToast(err.message || 'It did not send. Please try again.');
+        }
+      });
     });
   },
 };

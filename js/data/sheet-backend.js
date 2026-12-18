@@ -36,10 +36,10 @@ export class SheetError extends Error {
 const OFFLINE_MSG = 'Can\'t reach the Google Sheet. Check the Wi-Fi, then try again.';
 
 /** One request to the Apps Script web app. */
-export async function call(action, fields = {}, conn = getConnection()) {
+export async function call(action, fields = {}, conn = getConnection(), { timeoutMs = TIMEOUT_MS } = {}) {
   if (!conn) throw new SheetError('This phone isn\'t connected to a Sheet yet.', 'bad-key');
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   let res;
   try {
     res = await fetch(conn.url, {
@@ -266,9 +266,53 @@ export async function previewSend() {
   return { ...state.summary, settings: state.settings, lastSend: state.lastSend };
 }
 
-const NOT_YET = 'Sending reports from the app comes in the next update.';
-export async function sendReport() { throw new Error(NOT_YET); }
-export async function resendReport() { throw new Error(NOT_YET); }
+// Gmail can take a while; give sending more time than other requests.
+const SEND_TIMEOUT_MS = 60000;
+
+/**
+ * Email the report. The figures are worked out here, from a fresh read of
+ * the Sheet, exactly as the send screen showed them; the Sheet builds and
+ * sends the email. clientId comes from the send screen, so tapping
+ * "Try sending again" after a slow answer never sends two emails.
+ */
+export async function sendReport({ note = '', clientId } = {}) {
+  // Every count must be in the Sheet first, or the report would be out of date.
+  await flush().catch(() => {});
+  const { pending } = await syncStatus();
+  if (pending) {
+    throw new SheetError('Some counts are still on this phone, waiting to reach the Sheet. Check the Wi-Fi, then try again.', 'offline');
+  }
+  const base = await loadRaw({ force: true });
+  if (offline) throw new SheetError(OFFLINE_MSG, 'offline');
+
+  const state = computeState(base);
+  // An item kept in two places but counted in only one has no "last
+  // counted" date on screen. The report still shows its figure, dated by
+  // the count it has (and starred, as it isn't fresh).
+  const oldestOf = (itemId) => state.slots
+    .filter((sl) => sl.active && sl.itemId === itemId && sl.current)
+    .map((sl) => sl.current.countedAt).sort()[0] || null;
+  const lines = state.items
+    .filter((i) => i.active && i.slotIds.length)
+    .sort((a, b) => a.formOrder - b.formOrder)
+    .map((i) => ({
+      itemId: i.itemId, boxes: i.boxes, loose: i.loose, total: i.total, fresh: i.fresh,
+      lastCounted: i.lastCounted || oldestOf(i.itemId),
+    }));
+
+  const r = await call('sendReport', { clientId, note, lines }, undefined, { timeoutMs: SEND_TIMEOUT_MS });
+  // The new report is now "last send": everything shows as not counted again.
+  if (raw && !raw.sends.some((x) => x.sendId === r.send.sendId)) {
+    raw.sends = [r.send, ...raw.sends];
+    idb.cacheSet('state', raw).catch(() => {});
+  }
+  return { sendId: r.send.sendId, sentAt: r.send.sentAt, sentTo: r.send.sentTo, items: lines.length };
+}
+
+export async function resendReport({ sendId }) {
+  const r = await call('resendReport', { sendId }, undefined, { timeoutMs: SEND_TIMEOUT_MS });
+  return { ok: true, sentTo: r.sentTo };
+}
 
 export async function getHistory({ limit = 30 } = {}) {
   await flush().catch(() => {});

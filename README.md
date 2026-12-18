@@ -3,9 +3,9 @@
 A small installable web app (PWA) for counting home dialysis supplies and emailing a stock report.
 Plain HTML, CSS and JavaScript: no framework, no build step.
 
-**Status: Milestone 3.** Camera scanning works, and counts are saved to the household's Google Sheet
-(see [docs/SETUP-SHEET.md](docs/SETUP-SHEET.md)). Until a phone is connected it shows made-up demo data.
-Emailing the report comes in Milestone 4: "Send report" doesn't send yet.
+**Status: Milestone 4.** Camera scanning works, counts are saved to the household's Google Sheet,
+and the stock report is emailed (HTML table + CSV) from the Sheet owner's Gmail, with past reports in
+History (see [docs/SETUP-SHEET.md](docs/SETUP-SHEET.md)). Until a phone is connected it shows made-up demo data.
 
 ## Run it on your PC
 

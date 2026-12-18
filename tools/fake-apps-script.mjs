@@ -14,6 +14,8 @@
     GET /__dump?tab=Counts      the rows of a tab, as JSON
     GET /__offline?on=1         pretend the Wi-Fi is down (requests fail)
     GET /__offline?on=0         back online
+    GET /__mail                 the last email "sent" (never really sent), as HTML
+    GET /__mail?part=text|csv|json   its plain text, CSV, or everything
 */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -78,7 +80,20 @@ const spreadsheet = {
 };
 
 const props = new Map();
-const pad = (n, w = 2) => String(n).padStart(w, '0');
+const outbox = []; // emails Code.gs "sent": kept here, never sent anywhere
+
+/** Enough of Utilities.formatDate for Code.gs: d, MMM, yyyy, yy, MM, dd, HH, mm, ss. */
+function formatDate(d, tz, pattern) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone: tz || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+  }).formatToParts(d).map((p) => [p.type, p.value]));
+  const mon = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', month: 'short' }).format(d);
+  return pattern.replace(/yyyy|yy|MMM|MM|dd|d|HH|mm|ss/g, (t) => ({
+    yyyy: parts.year, yy: parts.year.slice(2), MMM: mon, MM: parts.month, dd: parts.day,
+    d: String(Number(parts.day)), HH: parts.hour, mm: parts.minute, ss: parts.second,
+  })[t]);
+}
 const context = vm.createContext({
   console,
   SpreadsheetApp: {
@@ -95,7 +110,8 @@ const context = vm.createContext({
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
   Utilities: {
     getUuid: () => crypto.randomUUID(),
-    formatDate: (d) => `${pad(d.getUTCFullYear() % 100)}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}`,
+    formatDate,
+    newBlob: (data, type, name) => ({ data, type, name }),
   },
   ContentService: {
     MimeType: { JSON: 'application/json' },
@@ -103,6 +119,11 @@ const context = vm.createContext({
   },
   ScriptApp: { getService: () => ({ getUrl: () => URL_BASE }) },
   HtmlService: {},
+  Session: { getScriptTimeZone: () => 'Pacific/Auckland' },
+  MailApp: {
+    getRemainingDailyQuota: () => 100 - outbox.length,
+    sendEmail: (m) => { outbox.push({ ...m, at: new Date().toISOString() }); console.log(`[fake mail] to ${m.to}: ${m.subject}`); },
+  },
 });
 
 const code = fs.readFileSync(new URL('../apps-script/Code.gs', import.meta.url), 'utf8');
@@ -124,6 +145,17 @@ http.createServer((req, res) => {
   if (url.pathname === '/__dump') {
     const s = sheets.get(url.searchParams.get('tab') || 'Counts');
     res.writeHead(200, { ...cors, 'Content-Type': 'application/json' }).end(JSON.stringify(s ? s.rows() : null, null, 1));
+    return;
+  }
+  if (url.pathname === '/__mail') {
+    const m = outbox[outbox.length - 1];
+    const part = url.searchParams.get('part');
+    if (!m) { res.writeHead(404, cors).end('No email yet.'); return; }
+    if (part === 'json') { res.writeHead(200, { ...cors, 'Content-Type': 'application/json' }).end(JSON.stringify(outbox, null, 1)); return; }
+    if (part === 'csv') { res.writeHead(200, { ...cors, 'Content-Type': 'text/plain; charset=utf-8' }).end(m.attachments[0].data); return; }
+    if (part === 'text') { res.writeHead(200, { ...cors, 'Content-Type': 'text/plain; charset=utf-8' }).end(m.body); return; }
+    const head = `<p style="font:13px Arial;color:#555">To: ${m.to}${m.cc ? ' · Cc: ' + m.cc : ''}<br>Subject: ${m.subject}<br>Attachment: ${m.attachments[0].name}</p><hr>`;
+    res.writeHead(200, { ...cors, 'Content-Type': 'text/html; charset=utf-8' }).end('<!DOCTYPE html><meta charset="utf-8">' + head + m.htmlBody);
     return;
   }
   if (offline) { req.socket.destroy(); return; } // like a Wi-Fi drop

@@ -95,7 +95,7 @@ export async function sendReport({ note }) {
     itemsFresh: state.summary.freshItems,
     itemsCarried: state.summary.carried,
     lines: active.map((i) => ({
-      itemId: i.itemId, total: i.total, boxes: i.boxes, loose: i.loose, lastCounted: i.lastCounted,
+      itemId: i.itemId, total: i.total, boxes: i.boxes, loose: i.loose, lastCounted: i.lastCounted, fresh: i.fresh,
     })),
   };
   data.sends.push(send);

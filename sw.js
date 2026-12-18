@@ -10,7 +10,7 @@
 
   >>> When you change any file listed in SHELL, bump VERSION. <<<
 */
-const VERSION = 'v1-m3-006';
+const VERSION = 'v1-m4-001';
 const CACHE = `dialysis-buddy-${VERSION}`;
 
 const SHELL = [

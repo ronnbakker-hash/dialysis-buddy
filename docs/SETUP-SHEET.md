@@ -63,6 +63,22 @@ the patient's own account later.
 Keep the printed connect code somewhere private, like a drawer. Anyone with it can read
 and change the counts.
 
+## 6. Sending reports
+
+The report is emailed from the Gmail account that owns the Sheet, with a CSV attached.
+
+1. **Dialysis Buddy → Allow sending email.** Google asks for permission to "Send email as you":
+   allow it. A message confirms how many emails the Sheet can send today.
+2. In the **Settings** tab (or the app's Settings), check **RecipientEmail**.
+   **While testing, this must be your own address, never Fresenius.** Change it only once
+   everyone has agreed the report is ready to go to them.
+3. In the app: **Send** (top right of the stock list) → check the "Sends to" address → **Send report**.
+4. The report is recorded in the **Sends** and **SendLines** tabs, and shows in the app under
+   **Settings → History**, where it can be sent again (marked as a copy).
+
+Dates marked with * (and in orange) in the email were not counted again since the last report:
+the figure shown is the last count.
+
 ## Day to day
 
 - Each count appears in the **Counts** tab within a few seconds. Undo doesn't delete the row:
@@ -78,6 +94,8 @@ and change the counts.
    the phone would have to be connected again.
 3. If the new version adds columns, run **Dialysis Buddy → Set up sheets** once. It adds them
    without touching existing rows.
+4. If Google asks for new permissions (for example to send email), run the menu item the
+   update notes mention, such as **Dialysis Buddy → Allow sending email**, and allow it.
 
 ## Lost phone
 
@@ -90,3 +108,5 @@ Connect the new phone with the new connect code.
 in memory and prints a connect code for http://localhost:5174. Paste it into the app running on
 localhost. `http://localhost:5174/__offline?on=1` pretends the Wi-Fi is down (`on=0` to undo)
 and `http://localhost:5174/__dump?tab=Counts` shows what's been saved.
+Emails are never really sent: `http://localhost:5174/__mail` shows the last one
+(`?part=text` or `?part=csv` for the other parts).
