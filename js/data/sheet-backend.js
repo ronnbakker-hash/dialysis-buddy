@@ -266,7 +266,7 @@ export async function previewSend() {
   return { ...state.summary, settings: state.settings, lastSend: state.lastSend };
 }
 
-const NOT_YET = 'Sending reports from the app comes in the next update. Your counts are safe in the Sheet.';
+const NOT_YET = 'Sending reports from the app comes in the next update.';
 export async function sendReport() { throw new Error(NOT_YET); }
 export async function resendReport() { throw new Error(NOT_YET); }
 
