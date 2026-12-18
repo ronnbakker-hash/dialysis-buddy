@@ -111,7 +111,9 @@ function update(root) {
     const low = wl < ctx.threshold;
     const where = ctx.multiPlace ? ' (all places)' : '';
     weeksEl.className = low ? 'warn' : 'text-2';
-    weeksEl.innerHTML = toString(html`${low ? html`<span aria-hidden="true">▲ </span>Low · ` : ''}${weeksText(wl)} left${where} at ${scriptText(ctx.item)}`);
+    // "none left" already says it; other wordings ("about 3 weeks") need "left" added.
+    const howLong = wl <= 0 ? `None in stock${where}` : `${weeksText(wl)} left${where} at ${scriptText(ctx.item)}`;
+    weeksEl.innerHTML = toString(html`${low ? html`<span aria-hidden="true">▲ </span>Low · ` : ''}${howLong}`);
   }
 
   // A gentle nudge, not a block: maybe a full box was counted as loose.
