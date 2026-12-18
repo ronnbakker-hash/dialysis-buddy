@@ -6,10 +6,21 @@
 
 let audio = null;
 
+function getAudio() {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  // Chrome starts sound "suspended" until the user has tapped the page.
+  if (audio.state === 'suspended') audio.resume().catch(() => {});
+  return audio;
+}
+
+// Get sound ready on the first tap anywhere (e.g. the "Scan a label" button),
+// so the very first scan can beep: the scan itself isn't a tap.
+document.addEventListener('pointerdown', () => { try { getAudio(); } catch { /* no sound */ } }, { once: true });
+
 /** Short, clear beep for a good scan. */
 export function beep(ok = true) {
   try {
-    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    getAudio();
     const osc = audio.createOscillator();
     const gain = audio.createGain();
     osc.frequency.value = ok ? 1046 : 330; // high = found, low = problem

@@ -10,7 +10,7 @@
 
   >>> When you change any file listed in SHELL, bump VERSION. <<<
 */
-const VERSION = 'v1-m1-001';
+const VERSION = 'v1-m2-001';
 const CACHE = `dialysis-buddy-${VERSION}`;
 
 const SHELL = [
@@ -49,6 +49,9 @@ const SHELL = [
   './js/screens/send-done.js',
   './js/screens/settings.js',
   './js/screens/stock-list.js',
+  './js/scan/camera-scanner.js',
+  './js/scan/qr-worker.js',
+  './js/vendor/jsQR.js',
 ];
 
 self.addEventListener('install', (event) => {
