@@ -156,7 +156,13 @@ export function mount(root) {
       if (isRepeat) return;
       lastBad = { text, at: now };
       beep(false); buzz(false);
-      show(html`<p class="banner banner--warn">${icons.warn({ size: 22 })}<span>That's not a Dialysis Buddy label. Try the label on the cubby.</span></p>`);
+      // Show what it did read (shortened): helps whoever is printing labels
+      // spot a typo, e.g. a label made without the "DB:" at the start.
+      const said = text.length > 40 ? `${text.slice(0, 40)}…` : text;
+      show(html`<div class="banner banner--warn banner--stack">
+        <p class="banner__head">${icons.warn({ size: 22 })}<span>That's not a Dialysis Buddy label. Try the label on the cubby.</span></p>
+        <p class="small">It reads: “${said}”</p>
+      </div>`);
       return;
     }
     const slotId = text.replace(LABEL_PREFIX, '').trim().toUpperCase();
